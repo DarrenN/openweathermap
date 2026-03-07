@@ -1,17 +1,6 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap)
 
-(defun %compact-geocoding-plist (plist)
-  "Return PLIST with key/value pairs containing NIL values removed."
-  (loop for (key value) on plist by #'cddr
-        when value
-          append (list key value)))
-
-(defun %non-empty-string-p (value)
-  "Return true when VALUE is a non-empty string."
-  (and (stringp value)
-       (> (length value) 0)))
-
 (defun %ensure-geocoding-limit (limit endpoint-name)
   "Validate optional LIMIT is an integer in the range 1..5."
   (when limit
@@ -28,7 +17,7 @@
   (%ensure-geocoding-limit limit "Direct geocoding")
   (%build-endpoint-url "/geo/1.0/direct"
                        '()
-                       (%compact-geocoding-plist
+                       (%compact-plist
                         (list :q query
                               :limit limit))))
 
@@ -50,7 +39,7 @@
   (%ensure-geocoding-limit limit "Reverse geocoding")
   (%build-endpoint-url "/geo/1.0/reverse"
                        '()
-                       (%compact-geocoding-plist
+                       (%compact-plist
                         (list :lat lat
                               :lon lon
                               :limit limit))))

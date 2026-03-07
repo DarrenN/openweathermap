@@ -20,12 +20,6 @@
         (error 'invalid-parameters-error
                :message "Provide exactly one current weather location selector: lat/lon, q, id, or zip.")))))
 
-(defun %compact-plist (plist)
-  "Return PLIST with key/value pairs containing NIL values removed."
-  (loop for (key value) on plist by #'cddr
-        when value
-          append (list key value)))
-
 (defun build-current-weather-url (&key lat lon q id zip units lang mode)
   "Build URL for /data/2.5/weather endpoint.
 

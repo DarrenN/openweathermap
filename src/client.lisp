@@ -4,14 +4,14 @@
 (defvar *http-get-function* nil
   "Function of (url timeout-seconds) returning two values: body and status code.")
 
-(defun %client-non-empty-string-p (value)
+(defun %non-empty-string-p (value)
   "Return true when VALUE is a non-empty string."
   (and (stringp value)
        (> (length value) 0)))
 
 (defun %iso-date-string-p (value)
   "Return true when VALUE matches basic YYYY-MM-DD date shape."
-  (and (%client-non-empty-string-p value)
+  (and (%non-empty-string-p value)
        (= (length value) 10)
        (char= (char value 4) #\-)
        (char= (char value 7) #\-)
@@ -55,7 +55,7 @@
              :message (format nil "~A must be a proper list of key/value pairs."
                               plist-name)))))
 
-(defun %compact-query-plist (query-params)
+(defun %compact-plist (query-params)
   "Return QUERY-PARAMS with NIL-valued pairs removed."
   (loop for (key value) on query-params by #'cddr
         when (not (null value))
@@ -129,7 +129,7 @@
   "Serialize QUERY-PARAMS plist into a URL-encoded query string."
   (%ensure-even-plist query-params "Query parameters")
   (with-output-to-string (stream)
-    (loop for (key value) on (%compact-query-plist query-params) by #'cddr
+    (loop for (key value) on (%compact-plist query-params) by #'cddr
           for index from 0
           do (when (> index 0)
                (write-char #\& stream))
@@ -144,7 +144,7 @@
   (let* ((api-key (ensure-api-key))
          (merged-params (append base-params
                                 (list :appid api-key)
-                                (%compact-query-plist extra-params)))
+                                (%compact-plist extra-params)))
          (query-string (%query-string-from-plist merged-params)))
     (format nil "~A~A?~A" *api-base-url* path query-string)))
 
