@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test build-air-pollution-url-current
   (let ((openweathermap:*api-key* "test-key"))
     (let ((url (openweathermap:build-air-pollution-url 35.0 139.0)))
@@ -56,9 +58,8 @@
            (declare (ignore _url _timeout))
            (values "{\"coord\":{\"lon\":139.0,\"lat\":35.0},\"list\":[]}" 200)))
       (let ((result (openweathermap:fetch-air-pollution 35.0 139.0)))
-        (is (listp result))
-        (is (getf result :coord))
-        (is (null (getf result :|coord|)))))))
+        (is (hash-table-p result))
+        (is (hash-table-p (openweathermap:ht-get result "coord")))))))
 
 (test fetch-air-pollution-forecast-parses-json
   (let ((openweathermap:*api-key* "test-key"))
@@ -67,7 +68,7 @@
            (declare (ignore _url _timeout))
            (values "{\"list\":[]}" 200)))
       (let ((result (openweathermap:fetch-air-pollution-forecast 35.0 139.0)))
-        (is (listp result))))))
+        (is (hash-table-p result))))))
 
 (test fetch-air-pollution-history-parses-json
   (let ((openweathermap:*api-key* "test-key"))
@@ -76,6 +77,7 @@
            (declare (ignore _url _timeout))
            (values "{\"list\":[{\"dt\":1700000000}]}" 200)))
       (let ((result (openweathermap:fetch-air-pollution-history 35.0 139.0 1700000000 1700003600)))
-        (is (listp result))
-        (is (getf result :list))
-        (is (null (getf result :|list|)))))))
+        (is (hash-table-p result))
+        (let ((items (openweathermap:ht-get result "list")))
+          (is (vectorp items))
+          (is (= 1 (length items))))))))
