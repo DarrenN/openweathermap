@@ -9,5 +9,5 @@
 (handler-case
     (asdf:load-system :openweathermap)
   (error (err)
-    (error "Unable to load system :openweathermap. Ensure Quicklisp dependencies are installed (dexador, jonathan). Original error: ~A"
+    (error "Unable to load system :openweathermap. Ensure Quicklisp dependencies are installed (dexador, com.inuoe.jzon). Original error: ~A"
            err)))

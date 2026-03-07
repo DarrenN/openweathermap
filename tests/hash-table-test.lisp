@@ -65,6 +65,14 @@
                         #'string< :key #'car)))
       (is (equal '(("a" . 10) ("b" . 20)) result)))))
 
+(test ht-get-nil-value-is-ambiguous
+  ;; ht-get returns NIL for both a missing key and a key storing NIL (JSON null).
+  ;; Use GETHASH directly when presence must be distinguished from null.
+  (let ((ht (make-hash-table :test #'equal)))
+    (setf (gethash "present" ht) nil)
+    (is (null (openweathermap:ht-get ht "present")))
+    (is (null (openweathermap:ht-get ht "absent")))))
+
 (test ht->alist-shallow-conversion
   (let ((ht (make-hash-table :test #'equal)))
     (setf (gethash "name" ht) "Tokyo")

@@ -7,8 +7,9 @@
   (when (ensure-live-integration-api-key)
     (let ((result (openweathermap:fetch-onecall 40.7128 -74.0060 :units :metric :exclude "minutely,alerts")))
       (is (hash-table-p result))
-      (is (openweathermap:ht-get result "lat"))
-      (is (openweathermap:ht-get result "timezone")))))
+      (is (realp (openweathermap:ht-get result "lat")))
+      (is (stringp (openweathermap:ht-get result "timezone"))))))
+
 
 (in-suite current-integration-suite)
 
@@ -16,7 +17,7 @@
   (when (ensure-live-integration-api-key)
     (let ((result (openweathermap:fetch-current-weather :q "London" :units :metric)))
       (is (hash-table-p result))
-      (is (openweathermap:ht-get result "name")))))
+      (is (stringp (openweathermap:ht-get result "name"))))))
 
 (in-suite forecast-integration-suite)
 
@@ -24,7 +25,7 @@
   (when (ensure-live-integration-api-key)
     (let ((result (openweathermap:fetch-forecast :q "London" :units :metric :cnt 2)))
       (is (hash-table-p result))
-      (is (openweathermap:ht-get result "list")))))
+      (is (vectorp (openweathermap:ht-get result "list"))))))
 
 (in-suite geocoding-integration-suite)
 
@@ -40,7 +41,7 @@
   (when (ensure-live-integration-api-key)
     (let ((result (openweathermap:fetch-air-pollution 40.7128 -74.0060)))
       (is (hash-table-p result))
-      (is (openweathermap:ht-get result "list")))))
+      (is (vectorp (openweathermap:ht-get result "list"))))))
 
 (in-suite maps-integration-suite)
 
