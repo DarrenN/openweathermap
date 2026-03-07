@@ -80,7 +80,7 @@
   (%assert (numberp (ht-get current "main" "temp"))
            "current[\"main\"][\"temp\"] must be numeric.")
   (%require-string (getf enriched :icon-url) "enriched.:icon-url")
-  (format t "  City: ~A, Temp: ~A C, Icon: ~A~%"
+  (format t "  City: ~A, Temp: ~F C, Icon: ~A~%"
           (ht-get current "name")
           (ht-get current "main" "temp")
           (ht-get primary-weather "icon")))
