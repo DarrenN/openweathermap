@@ -19,7 +19,7 @@
 
 (let* ((geocoding (fetch-geocoding "New York" :limit 1))
        (first-item (aref geocoding 0)))
-  (format t "Geocoding: name=~A lat=~A lon=~A~%"
+  (format t "Geocoding: name=~A lat=~F lon=~F~%"
           (ht-get first-item "name")
           (ht-get first-item "lat")
           (ht-get first-item "lon")))

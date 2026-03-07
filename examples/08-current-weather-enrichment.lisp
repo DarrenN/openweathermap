@@ -9,11 +9,11 @@
   (configure-api-key api-key))
 
 (let* ((current (fetch-current-weather :q "London" :units :metric :lang "en"))
-       (weather-list (getf current :weather)))
-  (unless (and (listp weather-list) weather-list)
-    (error "Current weather response did not include a non-empty weather list. Top-level keys: ~S"
-           (loop for (k _) on current by #'cddr collect k)))
-  (let* ((primary (first weather-list))
-       (enriched (enrich-weather-entry primary)))
+       (weather-vec (ht-get current "weather")))
+  (unless (and (vectorp weather-vec) (> (length weather-vec) 0))
+    (error "Current weather response did not include a non-empty weather vector. Top-level keys: ~S"
+           (ht-keys current)))
+  (let* ((primary (aref weather-vec 0))
+         (enriched (enrich-weather-entry primary)))
     (format t "~&Current weather primary entry: ~S~%~%" primary)
     (format t "Enriched primary entry: ~S~%" enriched)))
