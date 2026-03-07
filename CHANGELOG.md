@@ -57,7 +57,7 @@ All notable changes to this project are tracked here.
   - integration smoke checks aligned to normalized key access.
 - Improved public API ergonomics:
   - exported structured condition readers (`api-request-error-*`, `invalid-parameters-error-message`)
-  - added `make-onecall-request` as preferred alias for legacy `make-client-weather-request`.
+  - renamed `make-client-weather-request` to `make-onecall-request` (breaking: old name removed).
 - Documentation and examples updated for first-use clarity:
   - consumer-first quickstart
   - explicit error-handling section with `handler-case` patterns
@@ -93,7 +93,7 @@ All notable changes to this project are tracked here.
 - Node tooling manifest `package.json` with `@redocly/cli` dev dependency.
 - Phase 3 client API functions:
   - URL builders for all core endpoints (`build-onecall-url`, `build-timemachine-url`, `build-day-summary-url`, `build-overview-url`)
-  - Request builders (`make-client-weather-request`, `make-timemachine-request`, `make-day-summary-request`, `make-overview-request`)
+  - Request builders (`make-onecall-request`, `make-timemachine-request`, `make-day-summary-request`, `make-overview-request`)
   - Fetch functions with JSON decoding (`fetch-onecall`, `fetch-timemachine`, `fetch-day-summary`, `fetch-overview`)
 - Runtime configuration knobs for timeout and retry behavior (`configure-client`, `*request-timeout-seconds*`, `*max-retries*`, `*retry-backoff-seconds*`).
 - Additional structured error conditions for network and parse failures (`api-network-error`, `api-response-parse-error`).
@@ -264,7 +264,7 @@ All notable changes to this project are tracked here.
     - `api-request-error-message`
     - `api-request-error-endpoint`
     - `invalid-parameters-error-message`
-  - added `make-onecall-request` as preferred alias for `make-client-weather-request` (compatibility name retained).
+  - introduced `make-onecall-request` (later renamed from `make-client-weather-request`).
   - added reader/alias unit test coverage in `tests/client-test.lisp`.
   - documented One Call request-builder alias in `README.org`.
   - added per-client configuration model evaluation note:

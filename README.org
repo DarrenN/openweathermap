@@ -138,7 +138,6 @@ make clean-cache
 - Function naming:
   - =build-*= functions generate endpoint URLs.
   - =make-*= functions return request metadata plist =(:method :get :url "...")=.
-  - For One Call request metadata, =make-onecall-request= is the preferred name; =make-client-weather-request= is retained as a compatibility alias.
   - =fetch-*= functions execute HTTP and return decoded hash-table responses (or raw tile payload for maps).
   - =src/apis/onecall.lisp= keeps One Call endpoints (=fetch-onecall=, =fetch-timemachine=, etc.).
 - Response strategy:
