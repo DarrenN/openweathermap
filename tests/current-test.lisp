@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test build-current-weather-url-by-coordinates
   (let ((openweathermap:*api-key* "test-key"))
     (let ((url (openweathermap:build-current-weather-url
@@ -49,9 +51,8 @@
            (declare (ignore _url _timeout))
            (values "{\"name\":\"Tokyo\",\"cod\":200}" 200)))
       (let ((result (openweathermap:fetch-current-weather :q "Tokyo")))
-        (is (listp result))
-        (is (equal "Tokyo" (getf result :name)))
-        (is (null (getf result :|name|)))))))
+        (is (hash-table-p result))
+        (is (equal "Tokyo" (openweathermap:ht-get result "name")))))))
 
 (test fetch-current-weather-rejects-non-json-mode
   (let ((openweathermap:*api-key* "test-key"))
