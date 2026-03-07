@@ -12,40 +12,22 @@
   (unless condition
     (apply #'%fail control args)))
 
-(defun %keyword-plist-p (value)
-  "Return true when VALUE looks like a proper even plist with keyword keys."
-  (handler-case
-      (and (listp value)
-           (evenp (length value))
-           (loop for (key _) on value by #'cddr
-                 always (keywordp key)))
-    (type-error ()
-      nil)))
-
-(defun %ensure-normalized-json-shape (value label)
-  "Recursively validate decoded JSON uses plist/list scalars, not hash-tables/vectors."
+(defun %ensure-hash-table-json-shape (value label)
+  "Recursively validate decoded JSON uses hash-tables (objects) and vectors (arrays)."
   (cond
     ((hash-table-p value)
-     (%fail "~A unexpectedly contains a hash-table after decode." label))
-    ((stringp value)
-     t)
+     (maphash (lambda (k v)
+                (%assert (stringp k)
+                         "~A contains non-string key ~S."
+                         label k)
+                (%ensure-hash-table-json-shape v (format nil "~A[\"~A\"]" label k)))
+              value))
+    ((stringp value) t)
     ((vectorp value)
-     (%fail "~A unexpectedly contains a vector after decode." label))
-    ((and (listp value) value (every #'characterp value))
-     (%fail "~A contains a character list where a string-like value was expected." label))
-    ((%keyword-plist-p value)
-     (loop for (key item) on value by #'cddr
-           do (%assert (keywordp key)
-                       "~A includes non-keyword key ~S."
-                       label
-                       key)
-              (%ensure-normalized-json-shape item
-                                             (format nil "~A.~(~A~)" label key))))
-    ((listp value)
-     (loop for item in value
+     (loop for item across value
            for index from 0
-           do (%ensure-normalized-json-shape item
-                                             (format nil "~A[~D]" label index)))))
+           do (%ensure-hash-table-json-shape item (format nil "~A[~D]" label index))))
+    (t t))
   t)
 
 (defun %require-string (value label)
@@ -86,58 +68,57 @@
                  "Current Weather"
                  (lambda ()
                    (fetch-current-weather :q "London" :units :metric :lang "en"))))
-       (weather-list (getf current :weather))
-       (primary-weather (first weather-list))
+       (weather-vec (ht-get current "weather"))
+       (primary-weather (aref weather-vec 0))
        (enriched (enrich-weather-entry primary-weather)))
-  (%ensure-normalized-json-shape current "current")
-  (%require-string (getf current :name) "current.:name")
-  (%assert (listp weather-list) "current.:weather must be a list, got ~S." weather-list)
-  (%assert weather-list "current.:weather must be non-empty.")
-  (%require-string (getf primary-weather :description) "current.:weather[0].:description")
-  (%require-string (getf primary-weather :icon) "current.:weather[0].:icon")
-  (%assert (numberp (getf (getf current :main) :temp))
-           "current.:main.:temp must be numeric.")
+  (%ensure-hash-table-json-shape current "current")
+  (%require-string (ht-get current "name") "current[\"name\"]")
+  (%assert (vectorp weather-vec) "current[\"weather\"] must be a vector, got ~S." weather-vec)
+  (%assert (> (length weather-vec) 0) "current[\"weather\"] must be non-empty.")
+  (%require-string (ht-get primary-weather "description") "current[\"weather\"][0][\"description\"]")
+  (%require-string (ht-get primary-weather "icon") "current[\"weather\"][0][\"icon\"]")
+  (%assert (numberp (ht-get current "main" "temp"))
+           "current[\"main\"][\"temp\"] must be numeric.")
   (%require-string (getf enriched :icon-url) "enriched.:icon-url")
   (format t "  City: ~A, Temp: ~A C, Icon: ~A~%"
-          (getf current :name)
-          (getf (getf current :main) :temp)
-          (getf primary-weather :icon)))
+          (ht-get current "name")
+          (ht-get current "main" "temp")
+          (ht-get primary-weather "icon")))
 
 (let* ((forecast (%run-live-step
                   "Forecast"
                   (lambda ()
                     (fetch-forecast :q "London" :units :metric :cnt 2))))
-       (entries (getf forecast :list))
-       (first-entry (first entries)))
-  (%ensure-normalized-json-shape forecast "forecast")
-  (%assert (listp entries) "forecast.:list must be a list, got ~S." entries)
-  (%assert entries "forecast.:list must be non-empty.")
-  (%assert (integerp (getf first-entry :dt))
-           "forecast.:list[0].:dt must be an integer.")
-  (%require-string (getf first-entry :dt_txt) "forecast.:list[0].:dt_txt")
-  (%assert (numberp (getf (getf first-entry :main) :temp))
-           "forecast.:list[0].:main.:temp must be numeric.")
+       (entries (ht-get forecast "list"))
+       (first-entry (aref entries 0)))
+  (%ensure-hash-table-json-shape forecast "forecast")
+  (%assert (vectorp entries) "forecast[\"list\"] must be a vector, got ~S." entries)
+  (%assert (> (length entries) 0) "forecast[\"list\"] must be non-empty.")
+  (%assert (integerp (ht-get first-entry "dt"))
+           "forecast[\"list\"][0][\"dt\"] must be an integer.")
+  (%require-string (ht-get first-entry "dt_txt") "forecast[\"list\"][0][\"dt_txt\"]")
+  (%assert (numberp (ht-get first-entry "main" "temp"))
+           "forecast[\"list\"][0][\"main\"][\"temp\"] must be numeric.")
   (format t "  Forecast entries: ~D, First dt_txt: ~A~%"
           (length entries)
-          (getf first-entry :dt_txt)))
+          (ht-get first-entry "dt_txt")))
 
 (let* ((geocoding (%run-live-step
                    "Direct Geocoding"
                    (lambda ()
                      (fetch-geocoding "New York" :limit 1))))
-       (first-item (first geocoding)))
-  (%ensure-normalized-json-shape geocoding "geocoding")
-  (%assert (and (listp geocoding) geocoding)
-           "geocoding response must be a non-empty list.")
-  (%require-string (getf first-item :name) "geocoding[0].:name")
-  (%assert (realp (getf first-item :lat))
-           "geocoding[0].:lat must be numeric.")
-  (%assert (realp (getf first-item :lon))
-           "geocoding[0].:lon must be numeric.")
+       (first-item (aref geocoding 0)))
+  (%assert (and (vectorp geocoding) (> (length geocoding) 0))
+           "geocoding response must be a non-empty vector.")
+  (%require-string (ht-get first-item "name") "geocoding[0][\"name\"]")
+  (%assert (realp (ht-get first-item "lat"))
+           "geocoding[0][\"lat\"] must be numeric.")
+  (%assert (realp (ht-get first-item "lon"))
+           "geocoding[0][\"lon\"] must be numeric.")
   (format t "  Geocoding top match: ~A (~A, ~A)~%"
-          (getf first-item :name)
-          (getf first-item :lat)
-          (getf first-item :lon)))
+          (ht-get first-item "name")
+          (ht-get first-item "lat")
+          (ht-get first-item "lon")))
 
 (let* ((onecall (%run-live-step
                  "One Call"
@@ -145,33 +126,33 @@
                    (fetch-onecall 40.7128 -74.0060
                                   :units :metric
                                   :exclude "minutely,alerts"))))
-       (current-block (getf onecall :current))
-       (current-weather (getf current-block :weather))
-       (primary-weather (first current-weather)))
-  (%ensure-normalized-json-shape onecall "onecall")
-  (%require-string (getf onecall :timezone) "onecall.:timezone")
-  (%assert (%keyword-plist-p current-block)
-           "onecall.:current must be a keyword plist, got ~S."
+       (current-block (ht-get onecall "current"))
+       (current-weather (ht-get current-block "weather"))
+       (primary-weather (aref current-weather 0)))
+  (%ensure-hash-table-json-shape onecall "onecall")
+  (%require-string (ht-get onecall "timezone") "onecall[\"timezone\"]")
+  (%assert (hash-table-p current-block)
+           "onecall[\"current\"] must be a hash-table, got ~S."
            current-block)
-  (%assert (and (listp current-weather) current-weather)
-           "onecall.:current.:weather must be a non-empty list.")
-  (%require-string (getf primary-weather :description)
-                   "onecall.:current.:weather[0].:description")
-  (format t "  One Call timezone: ~A~%" (getf onecall :timezone)))
+  (%assert (and (vectorp current-weather) (> (length current-weather) 0))
+           "onecall[\"current\"][\"weather\"] must be a non-empty vector.")
+  (%require-string (ht-get primary-weather "description")
+                   "onecall[\"current\"][\"weather\"][0][\"description\"]")
+  (format t "  One Call timezone: ~A~%" (ht-get onecall "timezone")))
 
 (let* ((air (%run-live-step
              "Air Pollution"
              (lambda ()
                (fetch-air-pollution 40.7128 -74.0060))))
-       (air-list (getf air :list))
-       (first-item (first air-list)))
-  (%ensure-normalized-json-shape air "air")
-  (%assert (and (listp air-list) air-list)
-           "air.:list must be a non-empty list.")
-  (%assert (%keyword-plist-p (getf first-item :components))
-           "air.:list[0].:components must be a keyword plist.")
-  (%assert (integerp (getf (getf first-item :main) :aqi))
-           "air.:list[0].:main.:aqi must be an integer.")
-  (format t "  AQI: ~A~%" (getf (getf first-item :main) :aqi)))
+       (air-list (ht-get air "list"))
+       (first-item (aref air-list 0)))
+  (%ensure-hash-table-json-shape air "air")
+  (%assert (and (vectorp air-list) (> (length air-list) 0))
+           "air[\"list\"] must be a non-empty vector.")
+  (%assert (hash-table-p (ht-get first-item "components"))
+           "air[\"list\"][0][\"components\"] must be a hash-table.")
+  (%assert (integerp (ht-get first-item "main" "aqi"))
+           "air[\"list\"][0][\"main\"][\"aqi\"] must be an integer.")
+  (format t "  AQI: ~A~%" (ht-get first-item "main" "aqi")))
 
 (format t "~&Live parser and ergonomics smoke checks passed.~%")

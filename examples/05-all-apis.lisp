@@ -11,25 +11,25 @@
 (format t "~&Running all API examples...~%")
 
 (let ((current (fetch-current-weather :q "London" :units :metric :lang "en")))
-  (format t "Current: city=~A~%" (getf current :name)))
+  (format t "Current: city=~A~%" (ht-get current "name")))
 
 (let ((forecast (fetch-forecast :q "London" :units :metric :cnt 2)))
   (format t "Forecast: entries=~A~%"
-          (length (getf forecast :list))))
+          (length (ht-get forecast "list"))))
 
 (let* ((geocoding (fetch-geocoding "New York" :limit 1))
-       (first-item (first geocoding)))
+       (first-item (aref geocoding 0)))
   (format t "Geocoding: name=~A lat=~A lon=~A~%"
-          (getf first-item :name)
-          (getf first-item :lat)
-          (getf first-item :lon)))
+          (ht-get first-item "name")
+          (ht-get first-item "lat")
+          (ht-get first-item "lon")))
 
 (let ((air (fetch-air-pollution 40.7128 -74.0060)))
   (format t "Air Pollution: list-count=~A~%"
-          (length (getf air :list))))
+          (length (ht-get air "list"))))
 
 (let ((onecall (fetch-onecall 40.7128 -74.0060 :units :metric :exclude "minutely,alerts")))
-  (format t "OneCall: timezone=~A~%" (getf onecall :timezone)))
+  (format t "OneCall: timezone=~A~%" (ht-get onecall "timezone")))
 
 (let ((tile (fetch-weather-tile :temp_new 3 2 3 :opacity 0.9)))
   (format t "Maps: tile-bytes/chars=~A~%" (length tile)))
