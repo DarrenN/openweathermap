@@ -139,10 +139,12 @@ make clean-cache
   - =build-*= functions generate endpoint URLs.
   - =make-*= functions return request metadata plist =(:method :get :url "...")=.
   - For One Call request metadata, =make-onecall-request= is the preferred name; =make-client-weather-request= is retained as a compatibility alias.
-  - =fetch-*= functions execute HTTP and return decoded plist responses (or raw tile payload for maps).
+  - =fetch-*= functions execute HTTP and return decoded hash-table responses (or raw tile payload for maps).
+  - =src/apis/onecall.lisp= keeps One Call endpoints (=fetch-onecall=, =fetch-timemachine=, etc.).
 - Response strategy:
-  - Baseline representation is plist decoded from JSON.
-  - Structured/typed response objects may be added later without breaking this baseline.
+  - JSON objects decode to hash-tables with string keys (via =com.inuoe.jzon=).
+  - JSON arrays decode to vectors.
+  - Use =ht-get= accessors to read response fields.
 
 ** Error Handling
 Common conditions and how to inspect them:
@@ -173,8 +175,11 @@ Example:
 #+end_src
 
 ** Contract Notes
-- JSON response objects are normalized to keyword plist keys.
-  - Example: use =(getf result :name)=, not escaped key variants.
+- JSON response objects are hash-tables with string keys (via =com.inuoe.jzon=).
+  - Example: use =(openweathermap:ht-get result "name")= to read a top-level field.
+  - Nested access: =(openweathermap:ht-get result "main" "temp")=.
+  - JSON arrays are vectors; use =aref= or =loop for item across result=.
+- Hash-table accessor helpers: =ht-get=, =ht-p=, =ht-keys=, =ht-values=, =ht-map=, =ht->alist=, =ht->alist*=.
 - Query parameter rest arguments must be even key/value lists.
   - Example invalid form: =:units= with missing value.
 - One Call family URL builders validate required positional arguments locally:
@@ -195,7 +200,7 @@ Configure client settings:
  :retry-backoff-seconds 1)
 #+end_src
 
-Fetch JSON-decoded responses (plist form):
+Fetch JSON-decoded responses (hash-table form):
 #+begin_src lisp
 (openweathermap:fetch-current-weather :q "London" :units :metric)
 (openweathermap:fetch-forecast :q "London" :units :metric :cnt 8)
@@ -229,6 +234,17 @@ Build request URLs only (no network call):
 (openweathermap:build-overview-url 35.0 139.0)
 #+end_src
 
+Hash-table accessor helpers:
+#+begin_src lisp
+;; Read response fields
+(openweathermap:ht-get result "name")                    ; top-level field
+(openweathermap:ht-get result "main" "temp")             ; nested access
+(openweathermap:ht-p result)                             ; is it a hash-table?
+(openweathermap:ht-keys result)                          ; list of string keys
+(openweathermap:ht->alist result)                        ; shallow alist conversion
+(openweathermap:ht->alist* result)                       ; recursive alist conversion
+#+end_src
+
 Weather condition helpers:
 #+begin_src lisp
 (openweathermap:lookup-weather-condition 500)
@@ -236,12 +252,20 @@ Weather condition helpers:
 (openweathermap:weather-icon-url "10d" :size :1x)       ; => .../10d.png
 (openweathermap:resolve-weather-condition
  :id 500 :icon "10n" :description "light rain" :main "Rain")
-(openweathermap:enrich-weather-entry
- '(:id 801 :main "Clouds" :description "few clouds" :icon "02n"))
-(openweathermap:enrich-weather-list
- '((:id 800 :main "Clear" :description "clear sky" :icon "01d")
-   (:id 500 :main "Rain" :description "light rain" :icon "10n")))
+;; enrich-weather-entry accepts hash-table (from fetch-*) or plist
+(openweathermap:enrich-weather-entry weather-entry-hash-table)
 #+end_src
+
+*** Hash-Table Accessor API
+| Function | Signature | Returns | Notes |
+|----------+-----------+---------+-------|
+| =ht-get= | =(hash-table &rest keys)= | value or =NIL= | Read nested value by successive string keys. Returns =NIL= on missing key. |
+| =ht-p= | =(value)= | boolean | True when VALUE is a hash-table. |
+| =ht-keys= | =(hash-table)= | list | List of string keys in HASH-TABLE. |
+| =ht-values= | =(hash-table)= | list | List of values in HASH-TABLE. |
+| =ht-map= | =(function hash-table)= | list | Apply FUNCTION to each (key value) pair, collecting results. |
+| =ht->alist= | =(hash-table)= | alist | Shallow conversion to association list. |
+| =ht->alist*= | =(hash-table)= | alist | Recursive conversion; nested hash-tables and vectors become nested alists/lists. |
 
 *** Weather Condition Helper API
 | Function | Signature | Returns | Notes |
@@ -249,8 +273,8 @@ Weather condition helpers:
 | =lookup-weather-condition= | =(condition-id)= | plist or =NIL= | Looks up canonical condition by numeric ID (e.g. =500=). |
 | =weather-icon-url= | =(icon-code &key size secure-p)= | string URL | Icon code must be =NNd= or =NNn=. =size= accepts =:1x=, =:2x= (default), =:4x=. |
 | =resolve-weather-condition= | =(&key id icon description main)= | plist | Merges payload fields with canonical mapping; includes fallback metadata and =:unknown-condition-p=. |
-| =enrich-weather-entry= | =(weather-entry)= | plist | Enriches one weather object plist from API payload. |
-| =enrich-weather-list= | =(weather-list)= | list | Maps enrichment across list of weather objects. |
+| =enrich-weather-entry= | =(weather-entry)= | plist | Enriches one weather object (hash-table from =fetch-*= or plist) with canonical condition metadata. |
+| =enrich-weather-list= | =(weather-list)= | list | Maps enrichment across list or vector of weather objects. |
 
 Resolution behavior:
 - Payload =:description= and =:icon= are preferred when present.
@@ -306,23 +330,23 @@ The table below summarizes successful (=200 OK=) response shapes based on OpenWe
 
 | API Family / Endpoint | Function(s) | Response Type | Top-level fields (typical) |
 |-----------------------+-------------+---------------+----------------------------|
-| One Call =/data/3.0/onecall= | =fetch-onecall= | JSON object (plist) | =lat= number, =lon= number, =timezone= string, =timezone_offset= integer, =current= object, =minutely= array, =hourly= array, =daily= array, =alerts= array |
-| One Call Timemachine =/data/3.0/onecall/timemachine= | =fetch-timemachine= | JSON object (plist) | =lat=, =lon=, =timezone=, =timezone_offset=, =data= array of weather objects |
-| One Call Day Summary =/data/3.0/onecall/day_summary= | =fetch-day-summary= | JSON object (plist) | =lat=, =lon=, =tz=, =date= (YYYY-MM-DD), =units=, =temperature= object, =humidity= object, =cloud_cover= object, =pressure= object, =precipitation= object, =wind= object |
-| One Call Overview =/data/3.0/onecall/overview= | =fetch-overview= | JSON object (plist) | =lat=, =lon=, =tz=, =date=, =units=, =weather_overview= string |
-| Current Weather =/data/2.5/weather= | =fetch-current-weather= | JSON object (plist) | =coord= object, =weather= array, =base= string, =main= object, =visibility= integer, =wind= object, =clouds= object, =rain= object?, =snow= object?, =dt= integer, =sys= object, =timezone= integer, =id= integer, =name= string, =cod= integer/string |
-| Forecast =/data/2.5/forecast= | =fetch-forecast= | JSON object (plist) | =cod= string, =message= number, =cnt= integer, =list= array (forecast steps), =city= object |
-| Geocoding Direct =/geo/1.0/direct= | =fetch-geocoding= | JSON array (list) | each item typically has =name= string, =local_names= object?, =lat= number, =lon= number, =country= string, =state= string? |
-| Geocoding Reverse =/geo/1.0/reverse= | =fetch-reverse-geocoding= | JSON array (list) | same item shape as direct geocoding |
-| Geocoding ZIP =/geo/1.0/zip= | =fetch-zip-geocoding= | JSON object (plist) | =zip= string, =name= string, =lat= number, =lon= number, =country= string |
-| Air Pollution Current =/data/2.5/air_pollution= | =fetch-air-pollution= | JSON object (plist) | =coord= object, =list= array; each item includes =dt=, =main= (=aqi=), =components= (pollutant concentrations) |
-| Air Pollution Forecast =/data/2.5/air_pollution/forecast= | =fetch-air-pollution-forecast= | JSON object (plist) | same top-level shape as current air pollution |
-| Air Pollution History =/data/2.5/air_pollution/history= | =fetch-air-pollution-history= | JSON object (plist) | same top-level shape as current air pollution |
+| One Call =/data/3.0/onecall= | =fetch-onecall= | JSON object (hash-table) | =lat= number, =lon= number, =timezone= string, =timezone_offset= integer, =current= object, =minutely= array, =hourly= array, =daily= array, =alerts= array |
+| One Call Timemachine =/data/3.0/onecall/timemachine= | =fetch-timemachine= | JSON object (hash-table) | =lat=, =lon=, =timezone=, =timezone_offset=, =data= array of weather objects |
+| One Call Day Summary =/data/3.0/onecall/day_summary= | =fetch-day-summary= | JSON object (hash-table) | =lat=, =lon=, =tz=, =date= (YYYY-MM-DD), =units=, =temperature= object, =humidity= object, =cloud_cover= object, =pressure= object, =precipitation= object, =wind= object |
+| One Call Overview =/data/3.0/onecall/overview= | =fetch-overview= | JSON object (hash-table) | =lat=, =lon=, =tz=, =date=, =units=, =weather_overview= string |
+| Current Weather =/data/2.5/weather= | =fetch-current-weather= | JSON object (hash-table) | =coord= object, =weather= array, =base= string, =main= object, =visibility= integer, =wind= object, =clouds= object, =rain= object?, =snow= object?, =dt= integer, =sys= object, =timezone= integer, =id= integer, =name= string, =cod= integer/string |
+| Forecast =/data/2.5/forecast= | =fetch-forecast= | JSON object (hash-table) | =cod= string, =message= number, =cnt= integer, =list= array (forecast steps), =city= object |
+| Geocoding Direct =/geo/1.0/direct= | =fetch-geocoding= | JSON array (vector) | each item typically has =name= string, =local_names= object?, =lat= number, =lon= number, =country= string, =state= string? |
+| Geocoding Reverse =/geo/1.0/reverse= | =fetch-reverse-geocoding= | JSON array (vector) | same item shape as direct geocoding |
+| Geocoding ZIP =/geo/1.0/zip= | =fetch-zip-geocoding= | JSON object (hash-table) | =zip= string, =name= string, =lat= number, =lon= number, =country= string |
+| Air Pollution Current =/data/2.5/air_pollution= | =fetch-air-pollution= | JSON object (hash-table) | =coord= object, =list= array; each item includes =dt=, =main= (=aqi=), =components= (pollutant concentrations) |
+| Air Pollution Forecast =/data/2.5/air_pollution/forecast= | =fetch-air-pollution-forecast= | JSON object (hash-table) | same top-level shape as current air pollution |
+| Air Pollution History =/data/2.5/air_pollution/history= | =fetch-air-pollution-history= | JSON object (hash-table) | same top-level shape as current air pollution |
 | Maps Tile =/map/{layer}/{z}/{x}/{y}.png= | =fetch-weather-tile= | Binary payload | PNG image bytes/string payload (not JSON) |
 
 Notes:
-- In Lisp, JSON objects are decoded as property lists with normalized keyword keys (for example, use =:name=, =:weather=, =:dt_txt=).
-- JSON arrays decode to Lisp lists.
+- JSON objects decode to hash-tables with string keys (use =ht-get result "name"=, not =getf= with keywords).
+- JSON arrays decode to vectors (use =aref= or =loop for item across result=).
 - Optional fields may be absent depending on endpoint, location, and data availability.
 - For One Call endpoint schemas, see =spec/onecall.yaml=.
 
