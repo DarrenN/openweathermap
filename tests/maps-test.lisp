@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test build-weather-tile-url
   (let ((openweathermap:*api-key* "test-key")
         (openweathermap:*maps-base-url* "https://tile.openweathermap.org"))

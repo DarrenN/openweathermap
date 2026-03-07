@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test ht-p-recognizes-hash-tables
   (is (openweathermap:ht-p (make-hash-table :test #'equal)))
   (is (not (openweathermap:ht-p nil)))

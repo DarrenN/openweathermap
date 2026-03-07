@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test build-onecall-url-embeds-core-params
   (let ((openweathermap:*api-key* "test-key"))
     (let ((url (openweathermap:build-onecall-url 35.0 139.0 :units :metric)))
@@ -69,11 +71,9 @@
            (declare (ignore _url _timeout))
            (values "{\"lat\":35.0,\"timezone\":\"Asia/Tokyo\"}" 200)))
       (let ((result (openweathermap:fetch-onecall 35.0 139.0)))
-        (is (listp result))
-        (is (equal 35.0 (getf result :lat)))
-        (is (equal "Asia/Tokyo" (getf result :timezone)))
-        (is (null (getf result :|lat|)))
-        (is (null (getf result :|timezone|)))))))
+        (is (hash-table-p result))
+        (is (equal 35.0d0 (openweathermap:ht-get result "lat")))
+        (is (equal "Asia/Tokyo" (openweathermap:ht-get result "timezone")))))))
 
 (test fetch-onecall-retries-transient-status
   (let ((openweathermap:*api-key* "test-key")
@@ -89,8 +89,8 @@
                (values "{\"ok\":true}" 200))))
       (let ((result (openweathermap:fetch-onecall 35.0 139.0)))
         (is (= 2 attempts))
-        (is (eq t (getf result :ok)))
-        (is (null (getf result :|ok|)))))))
+        (is (hash-table-p result))
+        (is (eq t (openweathermap:ht-get result "ok")))))))
 
 (test fetch-onecall-signals-api-request-error-on-http-failure
   (let ((openweathermap:*api-key* "test-key")

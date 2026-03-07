@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test configure-api-key-stores-value
   (let ((openweathermap:*api-key* nil))
     (openweathermap:configure-api-key "abc123")

@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (defun %query-alist (url)
   (let* ((qpos (position #\? url))
          (query (and qpos (subseq url (1+ qpos)))))
