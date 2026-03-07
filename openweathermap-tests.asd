@@ -7,6 +7,7 @@
   :serial t
   :components
   ((:file "tests/package")
+   (:file "tests/hash-table-test")
    (:file "tests/config-test")
    (:file "tests/current-test")
    (:file "tests/forecast-test")

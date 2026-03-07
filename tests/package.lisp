@@ -45,7 +45,14 @@
                 :api-network-error
                 :invalid-parameters-error
                 :invalid-parameters-error-message
-                :with-http-get-function)
+                :with-http-get-function
+                :ht-get
+                :ht-p
+                :ht-keys
+                :ht-values
+                :ht-map
+                :ht->alist
+                :ht->alist*)
   (:export :run-tests))
 
 (in-package :openweathermap/tests)
