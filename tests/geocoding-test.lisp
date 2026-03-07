@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test build-geocoding-url-direct
   (let ((openweathermap:*api-key* "test-key"))
     (let ((url (openweathermap:build-geocoding-url "London" :limit 5)))
@@ -49,7 +51,7 @@
   (let ((openweathermap:*api-key* "test-key"))
     (let ((url (openweathermap:build-zip-geocoding-url "94040" :country-code "US")))
       (is (search "/geo/1.0/zip" url))
-      (is (search "zip=94040,US" url)))))
+      (is (search "zip=94040%2CUS" url)))))
 
 (test build-zip-geocoding-url-requires-zip
   (let ((openweathermap:*api-key* "test-key"))
@@ -69,10 +71,11 @@
            (declare (ignore _url _timeout))
            (values "[{\"name\":\"London\",\"lat\":51.5072}]" 200)))
       (let ((result (openweathermap:fetch-geocoding "London" :limit 1)))
-        (is (listp result))
-        (let ((first (first result)))
-          (is (equal "London" (getf first :name)))
-          (is (null (getf first :|name|))))))))
+        (is (vectorp result))
+        (is (= 1 (length result)))
+        (let ((first (aref result 0)))
+          (is (hash-table-p first))
+          (is (equal "London" (openweathermap:ht-get first "name"))))))))
 
 (test fetch-reverse-geocoding-parses-json
   (let ((openweathermap:*api-key* "test-key"))
@@ -81,7 +84,8 @@
            (declare (ignore _url _timeout))
            (values "[{\"name\":\"Tokyo\",\"country\":\"JP\"}]" 200)))
       (let ((result (openweathermap:fetch-reverse-geocoding 35.0 139.0 :limit 1)))
-        (is (listp result))))))
+        (is (vectorp result))
+        (is (= 1 (length result)))))))
 
 (test fetch-zip-geocoding-parses-json
   (let ((openweathermap:*api-key* "test-key"))
@@ -90,6 +94,5 @@
            (declare (ignore _url _timeout))
            (values "{\"name\":\"Mountain View\",\"lat\":37.3861}" 200)))
       (let ((result (openweathermap:fetch-zip-geocoding "94040" :country-code "US")))
-        (is (listp result))
-        (is (equal "Mountain View" (getf result :name)))
-        (is (null (getf result :|name|)))))))
+        (is (hash-table-p result))
+        (is (equal "Mountain View" (openweathermap:ht-get result "name")))))))
