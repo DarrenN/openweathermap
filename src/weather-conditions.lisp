@@ -121,14 +121,20 @@
           :condition-group condition-group
           :unknown-condition-p (and (integerp id) (null canonical)))))
 
+(defun %weather-field (entry key)
+  "Read KEY from weather ENTRY, supporting both hash-tables (string keys) and plists."
+  (if (hash-table-p entry)
+      (gethash key entry)
+      (%plist-value entry key)))
+
 (defun enrich-weather-entry (weather-entry)
-  "Enrich one API weather object plist with canonical condition metadata."
+  "Enrich one API weather object (hash-table or plist) with canonical condition metadata."
   (resolve-weather-condition
-   :id (%plist-value weather-entry :id)
-   :icon (%plist-value weather-entry :icon)
-   :description (%plist-value weather-entry :description)
-   :main (%plist-value weather-entry :main)))
+   :id (%weather-field weather-entry "id")
+   :icon (%weather-field weather-entry "icon")
+   :description (%weather-field weather-entry "description")
+   :main (%weather-field weather-entry "main")))
 
 (defun enrich-weather-list (weather-list)
-  "Enrich each weather object in WEATHER-LIST using canonical metadata."
-  (mapcar #'enrich-weather-entry weather-list))
+  "Enrich each weather object in WEATHER-LIST (list or vector) using canonical metadata."
+  (map 'list #'enrich-weather-entry weather-list))
