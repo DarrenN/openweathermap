@@ -47,6 +47,7 @@ Returns NIL if any intermediate key is missing or the value is not a hash-table.
     ((hash-table-p value)
      (loop for k being the hash-keys of value using (hash-value v)
            collect (cons k (%recursive-alist-convert v))))
+    ((stringp value) value)
     ((vectorp value)
      (map 'list #'%recursive-alist-convert value))
     (t value)))
