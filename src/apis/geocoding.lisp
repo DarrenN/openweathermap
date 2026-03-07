@@ -27,7 +27,7 @@
         :url (build-geocoding-url query :limit limit)))
 
 (defun fetch-geocoding (query &key limit)
-  "Fetch and decode direct geocoding response as a plist."
+  "Fetch and decode direct geocoding response as a hash-table."
   (%execute-json-request (make-geocoding-request query :limit limit)
                          :geocoding-direct))
 
@@ -50,7 +50,7 @@
         :url (build-reverse-geocoding-url lat lon :limit limit)))
 
 (defun fetch-reverse-geocoding (lat lon &key limit)
-  "Fetch and decode reverse geocoding response as a plist."
+  "Fetch and decode reverse geocoding response as a hash-table."
   (%execute-json-request (make-reverse-geocoding-request lat lon :limit limit)
                          :geocoding-reverse))
 
@@ -71,6 +71,6 @@
         :url (build-zip-geocoding-url zip :country-code country-code)))
 
 (defun fetch-zip-geocoding (zip &key country-code)
-  "Fetch and decode zip geocoding response as a plist."
+  "Fetch and decode zip geocoding response as a hash-table."
   (%execute-json-request (make-zip-geocoding-request zip :country-code country-code)
                          :geocoding-zip))

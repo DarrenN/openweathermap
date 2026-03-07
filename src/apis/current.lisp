@@ -51,7 +51,7 @@ Exactly one location selector must be provided:
               :units units :lang lang :mode mode)))
 
 (defun fetch-current-weather (&key lat lon q id zip units lang mode)
-  "Fetch and decode current weather response as a plist."
+  "Fetch and decode current weather response as a hash-table."
   (%ensure-json-mode-for-fetch mode "Current weather")
   (%execute-json-request (make-current-weather-request
                           :lat lat :lon lon :q q :id id :zip zip
