@@ -17,6 +17,7 @@
    (:file "tests/query-param-conformance-test")
    (:file "tests/client-test")
    (:file "tests/weather-conditions-test")
-   (:file "tests/test-runner"))
+   (:file "tests/test-runner")
+   (:file "tests/report-runner"))
   :perform (asdf:test-op (op c)
              (uiop:symbol-call :openweathermap/tests :run-tests)))

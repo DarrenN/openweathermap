@@ -53,7 +53,7 @@
                 :ht-map
                 :ht->alist
                 :ht->alist*)
-  (:export :run-tests))
+  (:export :run-tests :run-tests-report))
 
 (in-package :openweathermap/tests)
 
