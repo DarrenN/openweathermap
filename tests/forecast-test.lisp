@@ -1,6 +1,8 @@
 ;; SPDX-License-Identifier: MIT
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test build-forecast-url-by-coordinates
   (let ((openweathermap:*api-key* "test-key"))
     (let ((url (openweathermap:build-forecast-url
@@ -52,7 +54,7 @@
   (let ((openweathermap:*api-key* "test-key"))
     (let ((request (openweathermap:make-forecast-request :zip "10001,US" :mode "json")))
       (is (eq :get (getf request :method)))
-      (is (search "zip=10001,US" (getf request :url)))
+      (is (search "zip=10001%2CUS" (getf request :url)))
       (is (search "mode=json" (getf request :url))))))
 
 (test fetch-forecast-parses-json
@@ -62,9 +64,8 @@
            (declare (ignore _url _timeout))
            (values "{\"cod\":\"200\",\"cnt\":40}" 200)))
       (let ((result (openweathermap:fetch-forecast :q "Tokyo")))
-        (is (listp result))
-        (is (equal 40 (getf result :cnt)))
-        (is (null (getf result :|cnt|)))))))
+        (is (hash-table-p result))
+        (is (equal 40 (openweathermap:ht-get result "cnt")))))))
 
 (test fetch-forecast-rejects-non-json-mode
   (let ((openweathermap:*api-key* "test-key"))
