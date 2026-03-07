@@ -223,36 +223,15 @@ Preferred alias for MAKE-CLIENT-WEATHER-REQUEST."
   (and status (or (= status 429) (>= status 500))))
 
 (defun %parse-response-body (response-body endpoint)
-  "Parse JSON RESPONSE-BODY into a plist, signaling parse errors with endpoint context."
-  (labels ((json-key->keyword (key)
-             (intern (string-upcase
-                      (etypecase key
-                        (string key)
-                        (symbol (symbol-name key))))
-                     "KEYWORD"))
-           (normalize-json (value)
-             (typecase value
-               (hash-table
-                (let (plist)
-                  (maphash (lambda (key item)
-                             (push (json-key->keyword key) plist)
-                             (push (normalize-json item) plist))
-                           value)
-                  (nreverse plist)))
-               (list
-                (mapcar #'normalize-json value))
-               (string
-                value)
-               (vector
-                (map 'list #'normalize-json value))
-               (t value))))
-    (handler-case
-        (normalize-json (jonathan:parse response-body :as :hash-table))
-      (error (err)
-        (error 'api-response-parse-error
-               :status-code nil
-               :endpoint endpoint
-               :message (princ-to-string err))))))
+  "Parse JSON RESPONSE-BODY using jzon, returning hash-tables with string keys.
+Arrays become vectors. Objects become hash-tables with string keys."
+  (handler-case
+      (com.inuoe.jzon:parse response-body)
+    (error (err)
+      (error 'api-response-parse-error
+             :status-code nil
+             :endpoint endpoint
+             :message (princ-to-string err)))))
 
 (defun %fetch-json (url endpoint)
   "GET URL and decode JSON response, applying retry policy."
