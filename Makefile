@@ -4,7 +4,7 @@ UNIT_SYSTEM := $(PROJECT)-tests
 INTEGRATION_SYSTEM := $(PROJECT)-integration-tests
 REDOCLY := ./node_modules/.bin/redocly
 
-.PHONY: help test unit unit-quiet integration integration-onecall integration-current integration-forecast integration-geocoding integration-air-pollution integration-maps test-all check lint spec-check update-weather-conditions examples clean-cache repl repl-tests repl-integration tree prepare-cache
+.PHONY: help test unit unit-quiet unit-report integration integration-onecall integration-current integration-forecast integration-geocoding integration-air-pollution integration-maps test-all check lint spec-check update-weather-conditions examples clean-cache repl repl-tests repl-integration tree prepare-cache
 
 help:
 	@echo "Available targets:"
@@ -35,72 +35,54 @@ prepare-cache:
 
 unit test: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-tests.asd"))' \
+		--eval '(ql:quickload :$(UNIT_SYSTEM))' \
 		--eval '(asdf:test-system :$(UNIT_SYSTEM))'
 
 unit-quiet: prepare-cache
 	@XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-tests.asd"))' \
+		--eval '(ql:quickload :$(UNIT_SYSTEM))' \
 		--eval '(asdf:test-system :$(UNIT_SYSTEM))' \
+		2>/dev/null
+
+unit-report: prepare-cache
+	@XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
+		--eval '(ql:quickload :$(UNIT_SYSTEM))' \
+		--eval '(openweathermap/tests:run-tests-report)' \
 		2>/dev/null
 
 integration: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(asdf:test-system :$(INTEGRATION_SYSTEM))'
 
 integration-onecall: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-integration-tests)' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(uiop:symbol-call :openweathermap/integration-tests :run-onecall-integration-tests)'
 
 integration-current: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-integration-tests)' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(uiop:symbol-call :openweathermap/integration-tests :run-current-integration-tests)'
 
 integration-forecast: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-integration-tests)' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(uiop:symbol-call :openweathermap/integration-tests :run-forecast-integration-tests)'
 
 integration-geocoding: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-integration-tests)' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(uiop:symbol-call :openweathermap/integration-tests :run-geocoding-integration-tests)'
 
 integration-air-pollution: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-integration-tests)' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(uiop:symbol-call :openweathermap/integration-tests :run-air-pollution-integration-tests)'
 
 integration-maps: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-integration-tests)' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(uiop:symbol-call :openweathermap/integration-tests :run-maps-integration-tests)'
 
 test-all:
@@ -135,25 +117,17 @@ clean-cache:
 
 repl: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-system :openweathermap)' \
+		--eval '(ql:quickload :openweathermap)' \
 		--eval '(in-package :openweathermap)'
 
 repl-tests: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-tests)' \
+		--eval '(ql:quickload :$(UNIT_SYSTEM))' \
 		--eval '(in-package :openweathermap/tests)'
 
 repl-integration: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl \
-		--eval '(require :asdf)' \
-		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
-		--eval '(asdf:load-asd (truename "openweathermap-integration-tests.asd"))' \
-		--eval '(asdf:load-system :openweathermap-integration-tests)' \
+		--eval '(ql:quickload :$(INTEGRATION_SYSTEM))' \
 		--eval '(in-package :openweathermap/integration-tests)'
 
 tree:
