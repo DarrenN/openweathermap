@@ -7,7 +7,9 @@
 
 (defun ht-get (hash-table &rest keys)
   "Access nested hash-table values by successive string KEYS.
-Returns NIL if any intermediate key is missing or the value is not a hash-table."
+Returns NIL when any key is missing or when an intermediate value is not a hash-table.
+NOTE: Returns NIL for both a missing key and a key whose value is NIL (JSON null).
+Use GETHASH directly with its second return value when you must distinguish these cases."
   (if (null keys)
       hash-table
       (loop with current = hash-table

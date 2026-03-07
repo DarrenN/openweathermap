@@ -4,7 +4,7 @@ These are minimal runnable examples for common workflows.
 
 ** Prerequisites
 - Quicklisp available at =~/quicklisp/setup.lisp= (examples auto-load this if present)
-- Required dependencies installed (e.g., =dexador=, =jonathan=)
+- Required dependencies installed (e.g., =dexador=, =com.inuoe.jzon=)
 
 ** Run an example
 From repo root:
@@ -73,4 +73,4 @@ Live parser/contract smoke demo (requires =OPENWEATHER_API_KEY=):
 XDG_CACHE_HOME=$(pwd)/.cache sbcl --script examples/09-live-parser-contract-smoke.lisp
 #+end_src
 Runs live calls across Current, Forecast, Geocoding, One Call, and Air Pollution;
-verifies normalized plist/keyword decoding and key ergonomic helpers.
+verifies hash-table/vector decoding contract and =ht-get= accessor helpers across all API families.

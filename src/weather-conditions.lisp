@@ -122,7 +122,9 @@
           :unknown-condition-p (and (integerp id) (null canonical)))))
 
 (defun %weather-field (entry key)
-  "Read KEY from weather ENTRY, supporting both hash-tables (string keys) and plists."
+  "Read KEY from weather ENTRY, supporting both hash-tables (string keys) and plists.
+KEY must be a string. For hash-tables (jzon output), it is used directly with GETHASH.
+For plists, it is matched case-insensitively against symbol keys via %PLIST-VALUE."
   (if (hash-table-p entry)
       (gethash key entry)
       (%plist-value entry key)))
