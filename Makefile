@@ -4,11 +4,12 @@ UNIT_SYSTEM := $(PROJECT)-tests
 INTEGRATION_SYSTEM := $(PROJECT)-integration-tests
 REDOCLY := ./node_modules/.bin/redocly
 
-.PHONY: help test unit integration integration-onecall integration-current integration-forecast integration-geocoding integration-air-pollution integration-maps test-all check lint spec-check update-weather-conditions examples clean-cache repl repl-tests repl-integration tree prepare-cache
+.PHONY: help test unit unit-quiet integration integration-onecall integration-current integration-forecast integration-geocoding integration-air-pollution integration-maps test-all check lint spec-check update-weather-conditions examples clean-cache repl repl-tests repl-integration tree prepare-cache
 
 help:
 	@echo "Available targets:"
 	@echo "  make unit           Run unit tests"
+	@echo "  make unit-quiet     Run unit tests (suppress compilation output)"
 	@echo "  make integration    Run integration tests (requires OPENWEATHER_API_KEY and OPENWEATHERMAP_RUN_LIVE_TESTS=1)"
 	@echo "  make integration-onecall       Run One Call integration smoke tests"
 	@echo "  make integration-current       Run Current Weather integration smoke tests"
@@ -38,6 +39,14 @@ unit test: prepare-cache
 		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
 		--eval '(asdf:load-asd (truename "openweathermap-tests.asd"))' \
 		--eval '(asdf:test-system :$(UNIT_SYSTEM))'
+
+unit-quiet: prepare-cache
+	@XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
+		--eval '(require :asdf)' \
+		--eval '(asdf:load-asd (truename "openweathermap.asd"))' \
+		--eval '(asdf:load-asd (truename "openweathermap-tests.asd"))' \
+		--eval '(asdf:test-system :$(UNIT_SYSTEM))' \
+		2>/dev/null
 
 integration: prepare-cache
 	XDG_CACHE_HOME=$(CURDIR)/.cache sbcl --non-interactive \
