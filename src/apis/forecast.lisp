@@ -27,12 +27,6 @@
       (error 'invalid-parameters-error
              :message "Forecast cnt must be an integer between 1 and 40."))))
 
-(defun %compact-forecast-plist (plist)
-  "Return PLIST with key/value pairs containing NIL values removed."
-  (loop for (key value) on plist by #'cddr
-        when value
-          append (list key value)))
-
 (defun build-forecast-url (&key lat lon q id zip units lang cnt mode)
   "Build URL for /data/2.5/forecast endpoint.
 
@@ -47,7 +41,7 @@ Exactly one location selector must be provided:
   (%build-endpoint-url
    "/data/2.5/forecast"
    '()
-   (%compact-forecast-plist
+   (%compact-plist
     (list :lat lat
           :lon lon
           :q q
