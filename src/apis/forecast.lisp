@@ -60,7 +60,7 @@ Exactly one location selector must be provided:
               :units units :lang lang :cnt cnt :mode mode)))
 
 (defun fetch-forecast (&key lat lon q id zip units lang cnt mode)
-  "Fetch and decode forecast response as a plist."
+  "Fetch and decode forecast response as a hash-table."
   (%ensure-json-mode-for-fetch mode "Forecast")
   (%execute-json-request (make-forecast-request
                           :lat lat :lon lon :q q :id id :zip zip

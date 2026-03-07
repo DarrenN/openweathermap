@@ -30,7 +30,7 @@
         :url (build-air-pollution-url lat lon)))
 
 (defun fetch-air-pollution (lat lon)
-  "Fetch and decode current air pollution response as a plist."
+  "Fetch and decode current air pollution response as a hash-table."
   (%execute-json-request (make-air-pollution-request lat lon)
                          :air-pollution-current))
 
@@ -45,7 +45,7 @@
         :url (build-air-pollution-forecast-url lat lon)))
 
 (defun fetch-air-pollution-forecast (lat lon)
-  "Fetch and decode air pollution forecast response as a plist."
+  "Fetch and decode air pollution forecast response as a hash-table."
   (%execute-json-request (make-air-pollution-forecast-request lat lon)
                          :air-pollution-forecast))
 
@@ -63,6 +63,6 @@
         :url (build-air-pollution-history-url lat lon start end)))
 
 (defun fetch-air-pollution-history (lat lon start end)
-  "Fetch and decode historical air pollution response as a plist."
+  "Fetch and decode historical air pollution response as a hash-table."
   (%execute-json-request (make-air-pollution-history-request lat lon start end)
                          :air-pollution-history))
