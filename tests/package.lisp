@@ -19,7 +19,6 @@
                 :build-air-pollution-forecast-url
                 :build-air-pollution-history-url
                 :build-weather-tile-url
-                :make-client-weather-request
                 :make-onecall-request
                 :make-current-weather-request
                 :make-forecast-request

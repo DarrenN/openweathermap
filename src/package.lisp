@@ -24,7 +24,6 @@
    :build-timemachine-url
    :build-day-summary-url
    :build-overview-url
-   :make-client-weather-request
    :make-onecall-request
    :make-timemachine-request
    :make-day-summary-request

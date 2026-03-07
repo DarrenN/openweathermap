@@ -23,18 +23,10 @@
   (%ensure-coordinate-pair lat lon "One Call overview")
   (%build-endpoint-url "/data/3.0/onecall/overview" (list :lat lat :lon lon) query-params))
 
-(defun make-client-weather-request (lat lon &rest query-params)
-  "Build request descriptor plist for One Call endpoint.
-
-This legacy name is retained for compatibility; prefer MAKE-ONECALL-REQUEST."
+(defun make-onecall-request (lat lon &rest query-params)
+  "Build request descriptor plist for One Call endpoint."
   (list :method :get
         :url (apply #'build-onecall-url lat lon query-params)))
-
-(defun make-onecall-request (lat lon &rest query-params)
-  "Build request descriptor plist for One Call endpoint.
-
-Preferred alias for MAKE-CLIENT-WEATHER-REQUEST."
-  (apply #'make-client-weather-request lat lon query-params))
 
 (defun make-timemachine-request (lat lon dt &rest query-params)
   "Build request descriptor plist for One Call timemachine endpoint."
@@ -53,7 +45,7 @@ Preferred alias for MAKE-CLIENT-WEATHER-REQUEST."
 
 (defun fetch-onecall (lat lon &rest query-params)
   "Fetch and decode /data/3.0/onecall response as a hash-table."
-  (%execute-json-request (apply #'make-client-weather-request lat lon query-params)
+  (%execute-json-request (apply #'make-onecall-request lat lon query-params)
                          :onecall))
 
 (defun fetch-timemachine (lat lon dt &rest query-params)

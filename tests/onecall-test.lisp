@@ -49,20 +49,12 @@
 
 (test request-builders-return-shape
   (let ((openweathermap:*api-key* "test-key"))
-    (let ((onecall (openweathermap:make-client-weather-request 35.0 139.0 :lang "en"))
+    (let ((onecall (openweathermap:make-onecall-request 35.0 139.0 :lang "en"))
           (timemachine (openweathermap:make-timemachine-request 35.0 139.0 1700000000 :units :metric)))
       (is (eq :get (getf onecall :method)))
       (is (search "lang=en" (getf onecall :url)))
       (is (eq :get (getf timemachine :method)))
       (is (search "dt=1700000000" (getf timemachine :url))))))
-
-(test make-onecall-request-alias-returns-shape
-  (let ((openweathermap:*api-key* "test-key"))
-    (let ((legacy (openweathermap:make-client-weather-request 35.0 139.0 :units :metric))
-          (alias (openweathermap:make-onecall-request 35.0 139.0 :units :metric)))
-      (is (eq :get (getf alias :method)))
-      (is (search "units=metric" (getf alias :url)))
-      (is (string= (getf legacy :url) (getf alias :url))))))
 
 (test fetch-onecall-parses-json
   (let ((openweathermap:*api-key* "test-key"))
