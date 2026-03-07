@@ -5,7 +5,7 @@
   :license "MIT"
   :version "0.1.0"
   :serial t
-  :depends-on ("dexador" "jonathan")
+  :depends-on ("dexador" "com.inuoe.jzon")
   :components
   ((:file "src/package")
    (:file "src/errors")
