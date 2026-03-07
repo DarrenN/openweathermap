@@ -10,6 +10,7 @@
   ((:file "src/package")
    (:file "src/errors")
    (:file "src/config")
+   (:file "src/hash-table")
    (:file "src/client")
    (:file "src/data/weather-conditions")
    (:file "src/weather-conditions")

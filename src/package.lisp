@@ -65,4 +65,11 @@
    :resolve-weather-condition
    :enrich-weather-entry
    :enrich-weather-list
-   :ensure-api-key))
+   :ensure-api-key
+   :ht-get
+   :ht-p
+   :ht-keys
+   :ht-values
+   :ht-map
+   :ht->alist
+   :ht->alist*))
