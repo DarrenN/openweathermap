@@ -10,6 +10,6 @@
 
 (let ((result (fetch-current-weather :q "London" :units :metric :lang "en")))
   (format t "~&City: ~A~%"
-          (getf result :name))
+          (ht-get result "name"))
   (format t "Temp: ~A~%"
-          (getf (getf result :main) :temp)))
+          (ht-get result "main" "temp")))

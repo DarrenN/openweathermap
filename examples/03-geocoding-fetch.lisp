@@ -9,9 +9,9 @@
   (configure-api-key api-key))
 
 (let* ((result (fetch-geocoding "New York" :limit 1))
-       (first-item (first result)))
+       (first-item (aref result 0)))
   (format t "~&Name: ~A~%"
-          (getf first-item :name))
+          (ht-get first-item "name"))
   (format t "Lat/Lon: ~A, ~A~%"
-          (getf first-item :lat)
-          (getf first-item :lon)))
+          (ht-get first-item "lat")
+          (ht-get first-item "lon")))
