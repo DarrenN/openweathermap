@@ -2,6 +2,8 @@
 
 (in-package :openweathermap/tests)
 
+(in-suite openweathermap-suite)
+
 (test lookup-weather-condition-known-id
   (let ((row (openweathermap:lookup-weather-condition 800)))
     (is (listp row))
@@ -98,6 +100,31 @@
     (is (= 2 (length output)))
     (is (= 800 (getf (first output) :id)))
     (is (= 500 (getf (second output) :id)))))
+
+(test enrich-weather-entry-handles-hash-table
+  (let ((entry (make-hash-table :test #'equal)))
+    (setf (gethash "id" entry) 801)
+    (setf (gethash "main" entry) "Clouds")
+    (setf (gethash "description" entry) "few clouds")
+    (setf (gethash "icon" entry) "02n")
+    (let ((resolved (openweathermap:enrich-weather-entry entry)))
+      (is (= 801 (getf resolved :id)))
+      (is (string= "Clouds" (getf resolved :main)))
+      (is (string= "few clouds" (getf resolved :description)))
+      (is (string= "02d" (getf resolved :icon-day)))
+      (is (string= "02n" (getf resolved :icon-night))))))
+
+(test enrich-weather-list-handles-vector
+  (let ((e1 (make-hash-table :test #'equal))
+        (e2 (make-hash-table :test #'equal)))
+    (setf (gethash "id" e1) 800 (gethash "main" e1) "Clear"
+          (gethash "description" e1) "clear sky" (gethash "icon" e1) "01d")
+    (setf (gethash "id" e2) 500 (gethash "main" e2) "Rain"
+          (gethash "description" e2) "light rain" (gethash "icon" e2) "10n")
+    (let ((output (openweathermap:enrich-weather-list (vector e1 e2))))
+      (is (= 2 (length output)))
+      (is (= 800 (getf (first output) :id)))
+      (is (= 500 (getf (second output) :id))))))
 
 (test weather-condition-catalog-icons-conform-to-supported-set
   (let ((allowed-icons '("01d" "01n"
