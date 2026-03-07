@@ -23,6 +23,8 @@ This repository also maintains OpenAPI specs for each supported family under `sp
   - `config.lisp`: API key/client config
   - `client.lisp`: shared HTTP + decode + error pipeline
   - `errors.lisp`: error conditions
+  - `hash-table.lisp`: hash-table accessor utilities (`ht-get`, `ht-keys`, `ht-values`, `ht-map`, `ht->alist`, `ht->alist*`)
+  - `weather-conditions.lisp`: weather condition/icon catalog and enrichment
   - `apis/*.lisp`: per-family builders/requests/fetchers
 - `tests/`
   - Unit tests (FiveAM)
@@ -44,12 +46,15 @@ This repository also maintains OpenAPI specs for each supported family under `sp
 ## Tooling and Dependencies
 
 - SBCL + ASDF + Quicklisp
+- `com.inuoe.jzon` for JSON parsing (returns hash-tables with string keys for objects, vectors for arrays)
 - Node.js + npm
 - `@redocly/cli` for OpenAPI linting (installed via `npm install`)
 
 ## Canonical Commands
 
-- `make unit`: run unit tests
+- `make unit`: run unit tests (full verbose output)
+- `make unit-report`: **preferred for development** — concise `TOTAL: N passed, M failed` + failure details only
+- `make unit-quiet`: suppresses compiler output
 - `make integration`: run full integration suite
 - `make integration-onecall`
 - `make integration-current`
@@ -75,8 +80,10 @@ This repository also maintains OpenAPI specs for each supported family under `sp
 Per endpoint family, keep this pattern:
 
 - `build-*`: URL construction only
-- `make-*`: request metadata plist (method/url)
-- `fetch-*`: executes HTTP request and returns decoded plist (maps tile returns payload bytes/string)
+- `make-*`: request metadata plist `(:method :get :url "...")`
+- `fetch-*`: executes HTTP request and returns decoded **hash-table** with string keys (maps tile returns raw payload bytes/string)
+
+JSON is parsed by `com.inuoe.jzon`: objects become hash-tables, arrays become vectors. Use `ht-get` and related accessors to read response fields. JSON numbers are double-floats — use `~F` not `~A` in format strings to avoid `1.5d0` notation.
 
 ## Rules for Changes
 
@@ -92,6 +99,7 @@ Per endpoint family, keep this pattern:
   - integration smoke tests in `integration-tests/` (if applicable)
   - `spec/*.yaml` for relevant API family
   - `README.org` and/or `examples/` when user-facing usage changes
+- When writing examples that print numeric API response fields (temp, lat, lon, etc.), always use `~F` not `~A` — jzon parses JSON numbers as double-floats and `~A` prints them as `1.5d0`.
 
 ## Query Parameter and URL Safety Checklist
 
