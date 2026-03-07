@@ -4,6 +4,28 @@
 
 All notable changes to this project are tracked here.
 
+## 2026-03-07
+### Added
+- Hash-table accessor API: `ht-get`, `ht-p`, `ht-keys`, `ht-values`, `ht-map`, `ht->alist`, `ht->alist*` in `src/hash-table.lisp`.
+  - `ht-get` supports nested access: `(ht-get result "main" "temp")`.
+  - All symbols exported from the `:openweathermap` package.
+- New `src/apis/onecall.lisp` module with all One Call endpoints extracted from `src/client.lisp`.
+- New `tests/onecall-test.lisp` co-located with the onecall module.
+
+### Changed
+- **Breaking:** Replaced `jonathan` with `com.inuoe.jzon` for JSON parsing.
+  - All `fetch-*` functions now return hash-tables with string keys (previously keyword plists).
+  - JSON arrays now return vectors (previously lists).
+  - Use `(ht-get result "key")` instead of `(getf result :key)`.
+  - For geocoding array responses, use `(aref result 0)` instead of `(first result)`.
+- `enrich-weather-entry` and `enrich-weather-list` now accept hash-table input (from jzon) in addition to plists.
+- Consolidated duplicated helper functions: `%compact-plist` and `%non-empty-string-p` now live in `src/client.lisp` only.
+- Removed identical copies `%compact-plist` (current), `%compact-forecast-plist` (forecast), `%compact-geocoding-plist` (geocoding), `%non-empty-string-p` (geocoding).
+
+### Fixed
+- `ht->alist*` no longer treats strings as character vectors (CL strings satisfy `vectorp`; added `stringp` guard).
+- URL builder tests corrected to expect percent-encoded commas (`%2C`) in zip parameters, matching the conformance test suite.
+
 ## 2026-02-16
 ### Added
 - Ergonomics-and-contract stabilization tracking artifacts:
