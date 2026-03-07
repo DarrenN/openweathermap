@@ -115,7 +115,7 @@
            "geocoding[0][\"lat\"] must be numeric.")
   (%assert (realp (ht-get first-item "lon"))
            "geocoding[0][\"lon\"] must be numeric.")
-  (format t "  Geocoding top match: ~A (~A, ~A)~%"
+  (format t "  Geocoding top match: ~A (~F, ~F)~%"
           (ht-get first-item "name")
           (ht-get first-item "lat")
           (ht-get first-item "lon")))
