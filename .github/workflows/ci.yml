@@ -24,15 +24,16 @@ jobs:
       - name: Setup Lisp
         uses: 40ants/setup-lisp@v4
 
-      - name: Register project with ASDF
-        run: ln -s $GITHUB_WORKSPACE ~/quicklisp/local-projects/openweathermap
-
       - name: Load library
         run: |
           ros -e '(handler-case (progn (ql:quickload :openweathermap) (format t "~%LOAD SUCCESS~%") (uiop:quit 0)) (error (c) (format *error-output* "~%LOAD FAILED: ~A~%" c) (uiop:quit 1)))'
         shell: bash
+        env:
+          CL_SOURCE_REGISTRY: "(:source-registry (:tree \"${{ github.workspace }}\") :inherit-configuration)"
 
       - name: Run unit tests
         run: |
           ros -e '(handler-case (progn (ql:quickload :openweathermap-tests) (asdf:test-system :openweathermap-tests) (format t "~%TESTS PASSED~%") (uiop:quit 0)) (error (c) (format *error-output* "~%TESTS FAILED: ~A~%" c) (uiop:quit 1)))'
         shell: bash
+        env:
+          CL_SOURCE_REGISTRY: "(:source-registry (:tree \"${{ github.workspace }}\") :inherit-configuration)"
