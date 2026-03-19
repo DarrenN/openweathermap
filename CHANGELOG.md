@@ -4,6 +4,18 @@
 
 All notable changes to this project are tracked here.
 
+## 2026-03-19
+### Added
+- GitHub Actions CI workflow with SBCL, CCL, and ECL matrix testing.
+- ASDF metadata: `:homepage`, `:bug-tracker`, `:source-control` fields.
+- test-op delegation on main system (enables `(asdf:test-system :openweathermap)`).
+- CI status badge in README.org.
+
+### Changed
+- Version bumped from 0.1.0 to 0.2.0 (aligning with v0.2.0 tag).
+- README: removed "early bootstrap" status; updated Consumer Quickstart to use
+  `ql:quickload` and hash-table API (`ht-get`) instead of deprecated plist style.
+
 ## 2026-03-07
 ### Added
 - Hash-table accessor API: `ht-get`, `ht-p`, `ht-keys`, `ht-values`, `ht-map`, `ht->alist`, `ht->alist*` in `src/hash-table.lisp`.
