@@ -25,15 +25,18 @@ CI-first: set up GitHub Actions across SBCL, CCL, and ECL to surface portability
 
 **Job steps:**
 1. `actions/checkout@v4` — checkout the repo
-2. `40ants/setup-lisp@v4` — install CL implementation + Quicklisp
-3. Register project with ASDF via symlink into `~/quicklisp/local-projects/`
-4. Load the system: `(ql:quickload :openweathermap)`
-5. Run unit tests: `(asdf:test-system :openweathermap)` — uses existing FiveAM test-op
-6. Job fails if tests fail (test runner signals condition on failure)
+2. `40ants/setup-lisp` — install CL implementation + Quicklisp (verify latest action version tag before implementation)
+3. Register project with ASDF: `ln -s $GITHUB_WORKSPACE ~/quicklisp/local-projects/openweathermap`
+4. Load the system and dependencies: `(ql:quickload :openweathermap)` — both `dexador` and `com.inuoe.jzon` are already in Quicklisp
+5. Load test system: `(ql:quickload :openweathermap-tests)`
+6. Run unit tests: `(asdf:test-system :openweathermap-tests)` — uses existing FiveAM test-op with `:perform` clause
+7. Job fails if tests fail (test runner signals condition on failure)
 
 **Not included in CI:**
 - Integration tests (require `OPENWEATHER_API_KEY`, not relevant to Quicklisp)
 - Multi-OS matrix (Quicklisp builds on Linux; `ubuntu-latest` is sufficient)
+
+**ECL note:** If ECL fails due to dependency issues (e.g., `dexador`/`cl+ssl` compatibility) rather than this library's code, it is acceptable to mark ECL as `allow-failure` or drop it from the matrix and document this limitation.
 
 ### Portability Fixes
 
@@ -48,15 +51,25 @@ Any issues surfaced by CCL or ECL will be fixed before proceeding. Common areas 
 After CI is green on all three implementations:
 
 - **Version bump:** Update `:version` in `openweathermap.asd` from `"0.1.0"` to `"0.2.0"` (aligning with existing `v0.2.0` tag)
-- **README.org:** Remove "early bootstrap" language from project status
-- **CHANGELOG.md:** Add entries for CI setup and version alignment
+- **ASDF metadata:** Add `:homepage`, `:bug-tracker`, and `:source-control` fields to `openweathermap.asd`
+- **test-op delegation:** Add `:in-order-to ((test-op (test-op "openweathermap-tests")))` to `openweathermap.asd` so `(asdf:test-system :openweathermap)` works as users expect
+- **README.org:**
+  - Remove "early bootstrap" language from project status
+  - Fix Consumer Quickstart: replace `(require :asdf)` / `(asdf:load-asd ...)` with `(ql:quickload :openweathermap)`
+  - Fix Consumer Quickstart: replace `getf`/plist examples with `ht-get`/hash-table examples and update the "decoded to plists" text
+  - Add CI status badge
+- **CHANGELOG.md:** Add entries for CI setup, housekeeping changes, and version alignment
 
 ## Phase 3: Quicklisp Submission
 
 Open a GitHub issue at `quicklisp/quicklisp-projects` with:
-- Project name: `openweathermap`
-- Project URL: `https://github.com/DarrenN/openweathermap`
-- Brief description of the library
+
+```
+project name: openweathermap
+project url: https://github.com/DarrenN/openweathermap
+project description: Common Lisp client library for OpenWeatherMap APIs
+  (One Call 3.0, Current Weather, Forecast, Geocoding, Air Pollution, Maps)
+```
 
 ### Release strategy
 
